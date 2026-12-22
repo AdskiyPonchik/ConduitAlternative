@@ -14,6 +14,7 @@ export type AppRouteNames =
   | 'profile'
   | 'profile-favorites'
   | 'settings'
+  | 'admin'
   | 'about'
   | 'not-found'
 
@@ -82,6 +83,11 @@ export const routes: RouteRecordRaw[] = [
     name: 'settings',
     path: '/settings',
     component: () => import('./pages/Settings.vue'),
+  },
+  {
+    name: 'admin',
+    path: '/admin',
+    component: () => import('./pages/Admin.vue'),
   },
   {
     name: 'not-found',

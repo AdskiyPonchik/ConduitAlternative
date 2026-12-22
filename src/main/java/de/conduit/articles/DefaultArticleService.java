@@ -14,6 +14,7 @@ import de.conduit.articles.exception.FavoriteUserNotFoundException;
 import de.conduit.users.AuthorProfiles;
 import de.conduit.users.AuthorProfiles.AuthorProfile;
 import de.conduit.users.Following;
+import de.conduit.users.UserRoles;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,15 +35,20 @@ public class DefaultArticleService implements ArticleService {
     private final ArticleQueries articleQueries;
     private final ArticleFavorites favorites;
     private final Following following;
+    private final UserRoles roles;
+    private final ArticleImages images;
 
     public DefaultArticleService(ArticleRepository articles, AuthorProfiles authors, Clock clock,
-                                 ArticleQueries articleQueries, ArticleFavorites favorites, Following following) {
+                                 ArticleQueries articleQueries, ArticleFavorites favorites, Following following,
+                                 UserRoles roles, ArticleImages images) {
         this.articles = articles;
         this.authors = authors;
         this.clock = clock;
         this.articleQueries = articleQueries;
         this.favorites = favorites;
         this.following = following;
+        this.roles = roles;
+        this.images = images;
     }
 
     @Override
@@ -65,7 +71,7 @@ public class DefaultArticleService implements ArticleService {
         );
 
         articles.saveAndFlush(article);
-        return view(article, author, FavoriteState.NONE, false);
+        return view(article, author, FavoriteState.NONE, false, List.of());
     }
 
     @Override
@@ -85,7 +91,7 @@ public class DefaultArticleService implements ArticleService {
     @Transactional
     public ArticleView update(UUID actorID, String slug, UpdateArticleCommand command) {
         Objects.requireNonNull(command, "command is required");
-        Article article = requireOwnedArticle(actorID, slug);
+        Article article = requireEditableArticle(actorID, slug);
 
         article.updateContent(command.title(), command.description(), command.body(), Instant.now(clock));
         articles.flush();
@@ -95,7 +101,7 @@ public class DefaultArticleService implements ArticleService {
     @Override
     @Transactional
     public void delete(UUID actorID, String slug) {
-        Article article = requireOwnedArticle(actorID, slug);
+        Article article = requireEditableArticle(actorID, slug);
         articles.delete(article);
         articles.flush();
     }
@@ -178,11 +184,11 @@ public class DefaultArticleService implements ArticleService {
         return viewFor(article, author, actorID);
     }
 
-    private Article requireOwnedArticle(UUID actorID, String slug) {
+    private Article requireEditableArticle(UUID actorID, String slug) {
         Objects.requireNonNull(actorID, "actorID is required");
         Article article = articles.findBySlug(slug).orElseThrow(ArticleNotFoundException::new);
-        if (!article.isAuthoredBy(actorID)) {
-            throw new ArticleAccessDeniedException("You must be an owner!");
+        if (!article.isAuthoredBy(actorID) && !roles.isAdmin(actorID)) {
+            throw new ArticleAccessDeniedException();
         }
         return article;
     }
@@ -209,6 +215,8 @@ public class DefaultArticleService implements ArticleService {
         Set<UUID> followedIds = following.findFollowedIds(viewerID, authorIDs);
         Map<UUID, FavoriteState> states = favorites.findStates(articleIDs, viewerID);
 
+        Map<UUID, List<String>> imageUrls = images.findUrls(articleIDs);
+
         List<ArticleView> views = page.stream().map(article -> {
             AuthorProfile author = profiles.get(article.getAuthorId());
             if (author == null) {
@@ -216,7 +224,8 @@ public class DefaultArticleService implements ArticleService {
             }
             return view(article, author,
                     states.getOrDefault(article.getId(), FavoriteState.NONE),
-                    followedIds.contains(article.getAuthorId()));
+                    followedIds.contains(article.getAuthorId()),
+                    imageUrls.getOrDefault(article.getId(), List.of()));
         }).toList();
 
         return new ArticleListView(views, total);
@@ -228,14 +237,16 @@ public class DefaultArticleService implements ArticleService {
     private ArticleView viewFor(Article article, AuthorProfile author, UUID viewerID) {
         return view(article, author,
                 favorites.findState(article.getId(), viewerID),
-                isFollowing(viewerID, article.getAuthorId()));
+                isFollowing(viewerID, article.getAuthorId()),
+                images.findUrls(Set.of(article.getId())).getOrDefault(article.getId(), List.of()));
     }
 
     private boolean isFollowing(UUID viewerId, UUID authorId) {
         return following.findFollowedIds(viewerId, Set.of(authorId)).contains(authorId);
     }
 
-    private static ArticleView view(Article article, AuthorProfile author, FavoriteState state, boolean following) {
+    private static ArticleView view(Article article, AuthorProfile author, FavoriteState state, boolean following,
+                                    List<String> imageUrls) {
         return new ArticleView(
                 article.getSlug(),
                 article.getTitle(),
@@ -247,7 +258,7 @@ public class DefaultArticleService implements ArticleService {
                 new ArticleView.AuthorView(author.username(), author.bio(), author.image(), following),
                 state.favorited(),
                 state.count(),
-                List.of()
+                imageUrls
         );
     }
 }

@@ -49,6 +49,7 @@ import UserAvatar from './UserAvatar.vue'
 interface Props {
   comment: Comment
   username?: string
+  canModerate?: boolean
   deleting?: boolean
 }
 
@@ -58,6 +59,6 @@ const emit = defineEmits<{
 }>()
 
 const showRemove = computed(() =>
-  props.username !== undefined && props.username === props.comment.author.username,
+  props.canModerate || (props.username !== undefined && props.username === props.comment.author.username),
 )
 </script>

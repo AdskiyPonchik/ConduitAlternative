@@ -5,7 +5,7 @@
         <div class="row">
           <div class="col-xs-12 col-md-10 offset-md-1">
             <RequestError :message="profileError" retry @retry="fetchProfile" />
-            <RequestError :message="followError" />
+            <RequestError :message="followError || imageError" />
             <div
               v-if="profileLoading"
               class="align-left"
@@ -40,6 +40,16 @@
                 <i class="ion-plus-round space" />
                 {{ profile.following ? "Unfollow" : "Follow" }} {{ profile.username }}
               </button>
+              <button
+                v-if="isAdmin && !showEdit && profile.image"
+                aria-label="Remove profile picture"
+                class="btn btn-sm btn-outline-danger action-btn"
+                :disabled="removingImage"
+                @click="removeImage"
+              >
+                <i class="ion-trash-a space" />
+                Remove profile picture
+              </button>
             </template>
           </div>
         </div>
@@ -70,10 +80,12 @@ import { storeToRefs } from 'pinia'
 import ArticlesList from 'src/components/ArticlesList.vue'
 import { useFollow } from 'src/composable/use-follow-profile'
 import { useProfile } from 'src/composable/use-profile'
+import { api } from 'src/services'
 import type { Profile } from 'src/services/api'
 import { useUserStore } from 'src/store/user'
 import RequestError from 'src/components/RequestError.vue'
 import UserAvatar from 'src/components/UserAvatar.vue'
+import useAsync from 'src/utils/use-async'
 
 const route = useRoute()
 const username = computed<string>(() => route.params.username as string)
@@ -85,9 +97,15 @@ const { followProcessGoing, toggleFollow, error: followError } = useFollow({
   onUpdate: (newProfileData: Profile) => updateProfile(newProfileData),
 })
 
-const { user, isAuthorized } = storeToRefs(useUserStore())
+const { user, isAuthorized, isAdmin } = storeToRefs(useUserStore())
 const showEdit = computed<boolean>(() => isAuthorized.value && user.value?.username === username.value)
 const showFollow = computed<boolean>(() => isAuthorized.value && user.value?.username !== username.value)
+
+const { active: removingImage, error: imageError, run: removeImage } = useAsync(async () => {
+  const target = username.value
+  await api.images.deleteProfileImage(encodeURIComponent(target))
+  if (profile.value && username.value === target) updateProfile({ ...profile.value, image: '' })
+})
 
 </script>
 

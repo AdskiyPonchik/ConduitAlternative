@@ -59,10 +59,10 @@ interface NavLink {
   params?: Partial<RouteParams>
   title: string
   icon?: string
-  display: 'all' | 'anonym' | 'authorized'
+  display: 'all' | 'anonym' | 'authorized' | 'admin'
 }
 
-const { user } = storeToRefs(useUserStore())
+const { user, isAdmin } = storeToRefs(useUserStore())
 const username = computed(() => user.value?.username)
 const displayStatus = computed(() => username.value ? 'authorized' : 'anonym')
 
@@ -113,6 +113,12 @@ const allNavLinks = computed<NavLink[]>(() => [
     icon: 'ion-gear-a',
   },
   {
+    name: 'admin',
+    title: 'Admin',
+    display: 'admin',
+    icon: 'ion-person-stalker',
+  },
+  {
     name: 'profile',
     params: { username: username.value },
     title: username.value || '',
@@ -121,7 +127,7 @@ const allNavLinks = computed<NavLink[]>(() => [
 ])
 
 const navLinks = computed(() => allNavLinks.value.filter(
-  link => link.display === displayStatus.value || link.display === 'all',
+  link => link.display === displayStatus.value || link.display === 'all' || (link.display === 'admin' && isAdmin.value),
 ))
 </script>
 

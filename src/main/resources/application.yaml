@@ -5,10 +5,19 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 3MB
+      # Parse uploads in the controller call, so that a size error reaches ImageExceptionHandler.
+      resolve-lazily: true
   config:
     import: "optional:file:./.env[.properties]"
 
 conduit:
+  admin:
+    # Existing account that becomes an administrator at startup while there is none.
+    initial-username: ${CONDUIT_ADMIN_USERNAME:}
   jwt:
     issuer: conduit-backend
     audience: conduit-api

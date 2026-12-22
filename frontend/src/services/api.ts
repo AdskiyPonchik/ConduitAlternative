@@ -32,6 +32,8 @@ export interface User {
   role: string;
 }
 
+export type UserRole = "User" | "Moderator" | "Admin";
+
 export interface UpdateUser {
   email?: string;
   password?: string;
@@ -60,6 +62,8 @@ export interface Article {
   favorited: boolean;
   favoritesCount: number;
   author: Profile;
+  /** Addresses of the uploaded images */
+  images?: string[];
 }
 
 export interface NewArticle {
@@ -464,6 +468,39 @@ export class Api<
         secure: true,
         ...params,
       }),
+
+    /**
+     * @description Change a user's role. Administrators only
+     *
+     * @tags User and Authentication
+     * @name UpdateUserRole
+     * @request PUT:/user/{username}/role
+     * @secure
+     */
+    updateUserRole: (
+      username: string,
+      data: {
+        user: {
+          role: UserRole;
+        };
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<
+        {
+          user: {
+            username: string;
+            role: UserRole;
+          };
+        },
+        GenericErrorModel
+      >({
+        path: `/user/${username}/role`,
+        method: "PUT",
+        body: data,
+        secure: true,
+        ...params,
+      }),
   };
   profiles = {
     /**
@@ -839,6 +876,98 @@ export class Api<
       >({
         path: `/tags`,
         method: "GET",
+        ...params,
+      }),
+  };
+  images = {
+    /**
+     * @description Upload a JPEG or PNG file and make it your profile picture
+     *
+     * @tags Images
+     * @name UploadProfileImage
+     * @request POST:/images
+     * @secure
+     */
+    uploadProfileImage: (
+      data: {
+        /** @format binary */
+        file: File;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<
+        {
+          image: string;
+        },
+        GenericErrorModel
+      >({
+        path: `/images`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.FormData,
+        ...params,
+      }),
+
+    /**
+     * @description Upload a JPEG or PNG file and attach it to an article
+     *
+     * @tags Images
+     * @name UploadArticleImage
+     * @request POST:/images/articles/{slug}
+     * @secure
+     */
+    uploadArticleImage: (
+      slug: string,
+      data: {
+        /** @format binary */
+        file: File;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<
+        {
+          image: string;
+        },
+        GenericErrorModel
+      >({
+        path: `/images/articles/${slug}`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.FormData,
+        ...params,
+      }),
+
+    /**
+     * @description Delete an article image
+     *
+     * @tags Images
+     * @name DeleteArticleImage
+     * @request DELETE:/images/{id}
+     * @secure
+     */
+    deleteArticleImage: (id: string, params: RequestParams = {}) =>
+      this.request<void, GenericErrorModel>({
+        path: `/images/${id}`,
+        method: "DELETE",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * @description Remove a user's profile picture. Administrators only
+     *
+     * @tags Images
+     * @name DeleteProfileImage
+     * @request DELETE:/images/profiles/{username}
+     * @secure
+     */
+    deleteProfileImage: (username: string, params: RequestParams = {}) =>
+      this.request<void, GenericErrorModel>({
+        path: `/images/profiles/${username}`,
+        method: "DELETE",
+        secure: true,
         ...params,
       }),
   };

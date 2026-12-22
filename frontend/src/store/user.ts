@@ -9,6 +9,9 @@ export const isAuthorized = (): boolean => !!getSession()
 export const useUserStore = defineStore('user', () => {
   const user = ref(getSession())
   const isAuthorized = computed(() => !!user.value)
+  // These flags only control what is displayed. The backend checks every request.
+  const isAdmin = computed(() => user.value?.role === 'Admin')
+  const canModerateComments = computed(() => isAdmin.value || user.value?.role === 'Moderator')
   const unsubscribe = onSessionChange(value => { user.value = value })
   onScopeDispose(unsubscribe)
 
@@ -16,5 +19,5 @@ export const useUserStore = defineStore('user', () => {
     setSession(userData ?? null)
   }
 
-  return { user, isAuthorized, updateUser }
+  return { user, isAuthorized, isAdmin, canModerateComments, updateUser }
 })

@@ -18,6 +18,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -67,6 +68,14 @@ public class DemoRequestFilter extends OncePerRequestFilter {
         if (retry > 0) {
             response.setHeader("Retry-After", Long.toString(retry));
             reject(response, 429, "Too many requests. Please wait before trying again.");
+            return;
+        }
+        // Tomcat parses multipart bodies from the original stream, so they cannot be buffered here.
+        // Without a declared length their size would be unknown until then.
+        String contentType = request.getContentType();
+        if (contentType != null && contentType.toLowerCase(Locale.ROOT).startsWith("multipart/")) {
+            if (request.getContentLengthLong() < 0) reject(response, 411, "Content-Length is required for uploads");
+            else chain.doFilter(request, response);
             return;
         }
         // A bounded read also covers chunked requests and absent Content-Length.

@@ -78,6 +78,7 @@
           </div>
           <ul class="limits-list">
             <li>JWTs expire after 15 minutes by default. There is no refresh-token flow. The client currently stores the token in localStorage.</li>
+            <li>Uploaded JPEG and PNG files are stored in PostgreSQL, up to 2 MB each. They are not resized and keep their metadata.</li>
             <li>The feed follows subscriptions. There is no recommendation engine or live push update. Search matches keywords, without ranking or word forms.</li>
             <li>Favorite writes lock the article row. That keeps concurrent changes predictable, but also serializes these writes for a popular article.</li>
             <li>No load benchmark has been published. This page makes no throughput or latency claims.</li>
@@ -117,7 +118,7 @@ const decisions = [
   },
   {
     title: 'Identity is separate from ownership',
-    body: 'Spring Security validates the JWT. The article service separately checks whether that user owns the article before editing or deleting it. A valid token alone does not grant access to someone else’s work.',
+    body: 'Spring Security validates the JWT. The article service separately checks whether that user owns the article, or is an administrator, before editing or deleting it. Roles are read from the database, so a change applies to tokens issued earlier. A valid token alone does not grant access to someone else’s work.',
     source: `${java}articles/DefaultArticleService.java`, link: 'Ownership check',
   },
   {

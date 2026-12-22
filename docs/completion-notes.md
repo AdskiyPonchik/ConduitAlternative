@@ -16,7 +16,7 @@ This prevents an older page/filter/profile response from replacing a newer resul
 
 This protects repeated actions in the current UI. It is not an exactly-once delivery protocol: backend idempotence for favorites/follows still comes from PostgreSQL constraints and the existing relation SQL.
 
-The unused Admin page and its tests were removed because they called an endpoint absent from this Java backend. German editor/login text was changed to English. Existing frontend attribution, licensing and Markdown sanitization remain in place.
+The unused Admin page and its tests were removed because they called an endpoint absent from this Java backend at that time. Roles and a new Admin page were added on 2026-12-22; see the README. German editor/login text was changed to English. Existing frontend attribution, licensing and Markdown sanitization remain in place.
 
 ## Session expiry and drafts
 
@@ -52,6 +52,6 @@ Vitest regressions cover request ordering, navigation, errors/retry, duplicate a
 
 Playwright's scenarios use the real Spring Boot application and PostgreSQL 16. A test-only `E2eApplication` launcher starts Testcontainers through `@ServiceConnection`; Vite proxies the browser requests. An expired test token is signed using the test-only key and rejected by the real JWT validator. Successful responses are not mocked. A transport-failure scenario aborts one browser request and then retries against the actual backend. The suite checks Vite routing, not a future production reverse proxy.
 
-GitHub Actions runs backend verification, frontend checks/build, and then browser tests. Node 24, Java 21 and pnpm 10.17.1 are explicit. Workflow permissions are read-only and failure reports are retained. CI is configured but has not been executed remotely by this local change.
+GitHub Actions runs backend verification, frontend checks/build, and then browser tests. Node 24, Java 21 and pnpm 10.17.1 are explicit. Workflow permissions are read-only and failure reports are retained. The first complete hosted run, including the browser job, passed on 2026-12-22.
 
 Local verification on 2026-10-23: frontend type checking, 90 unit tests, build and targeted ESLint passed; all eight Docker-free filter tests passed; Java packaging with tests skipped passed. Playwright discovers six scenarios. Full PostgreSQL/backend and browser execution are blocked here because socket creation and Docker access are denied. Those runs are not reported as passing.

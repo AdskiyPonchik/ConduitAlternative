@@ -26,6 +26,14 @@ describe('# ArticleDetailComment', () => {
     expect(getByRole('button', { name: 'Delete comment' })).toBeInTheDocument()
   })
 
+  it('lets a moderator delete comments of other users', () => {
+    const { getByRole } = render(ArticleDetailComment, renderOptions({
+      props: { comment: fixtures.comment, username: 'moderator', canModerate: true },
+    }))
+
+    expect(getByRole('button', { name: 'Delete comment' })).toBeInTheDocument()
+  })
+
   it('should emit remove comment when click remove comment button', async () => {
     const onRemoveComment = vi.fn()
     const { getByRole } = render(ArticleDetailComment, renderOptions({

@@ -421,6 +421,176 @@ paths:
           $ref: '#/components/responses/TagsResponse'
         '422':
           $ref: '#/components/responses/GenericError'
+  /user/{username}/role:
+    put:
+      tags:
+        - User and Authentication
+      summary: Change a user's role. Administrators only
+      description: Change a user's role. Administrators only
+      operationId: UpdateUserRole
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user]
+              properties:
+                user:
+                  type: object
+                  required: [role]
+                  properties:
+                    role:
+                      $ref: '#/components/schemas/UserRole'
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user:
+                    type: object
+                    required: [username, role]
+                    properties:
+                      username:
+                        type: string
+                      role:
+                        $ref: '#/components/schemas/UserRole'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/GenericError'
+      security:
+        - Token: []
+  /images:
+    post:
+      tags:
+        - Images
+      summary: Upload a JPEG or PNG file and make it your profile picture
+      description: Upload a JPEG or PNG file and make it your profile picture
+      operationId: UploadProfileImage
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [image]
+                properties:
+                  image:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/GenericError'
+      security:
+        - Token: []
+  /images/articles/{slug}:
+    post:
+      tags:
+        - Images
+      summary: Upload a JPEG or PNG file and attach it to an article
+      description: Upload a JPEG or PNG file and attach it to an article
+      operationId: UploadArticleImage
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Done
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [image]
+                properties:
+                  image:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/GenericError'
+      security:
+        - Token: []
+  /images/{id}:
+    delete:
+      tags:
+        - Images
+      summary: Delete an article image
+      description: Delete an article image
+      operationId: DeleteArticleImage
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Done
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/GenericError'
+      security:
+        - Token: []
+  /images/profiles/{username}:
+    delete:
+      tags:
+        - Images
+      summary: Remove a user's profile picture. Administrators only
+      description: Remove a user's profile picture. Administrators only
+      operationId: DeleteProfileImage
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Done
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/GenericError'
+      security:
+        - Token: []
   /search:
     get:
       tags:
@@ -443,6 +613,9 @@ paths:
           $ref: '#/components/responses/GenericError'
 components:
   schemas:
+    UserRole:
+      type: string
+      enum: [User, Moderator, Admin]
     LoginUser:
       required:
         - email

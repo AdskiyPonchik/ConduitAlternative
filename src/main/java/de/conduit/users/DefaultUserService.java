@@ -7,10 +7,13 @@ import de.conduit.users.dto.LoginUserCommand;
 import de.conduit.users.dto.ProfileView;
 import de.conduit.users.dto.RegisterUserCommand;
 import de.conduit.users.dto.UpdateUserCommand;
+import de.conduit.users.dto.UserRoleView;
+import de.conduit.users.exception.AdminRequiredException;
 import de.conduit.users.exception.CurrentUserNotFoundException;
 import de.conduit.users.exception.EmailAlreadyTakenException;
 import de.conduit.users.exception.InvalidCredentialsException;
 import de.conduit.users.exception.InvalidFollowException;
+import de.conduit.users.exception.OwnRoleChangeException;
 import de.conduit.users.exception.ProfileNotFoundException;
 import de.conduit.users.exception.UsernameAlreadyTakenException;
 import org.hibernate.exception.ConstraintViolationException;
@@ -22,6 +25,7 @@ import org.springframework.validation.annotation.Validated;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -144,6 +148,28 @@ public class DefaultUserService implements UserService {
         }
 
         return currentUser(user);
+    }
+
+    @Override
+    @Transactional
+    public UserRoleView changeRole(UUID actorId, String username, UserRole role) {
+        String targetUsername = username.strip();
+        // Reading the actor under the same lock keeps at least one administrator:
+        // two administrators cannot demote each other at the same time.
+        List<User> locked = users.findForRoleChange(actorId, targetUsername);
+        User actor = locked.stream().filter(user -> user.getId().equals(actorId)).findFirst()
+                .orElseThrow(CurrentUserNotFoundException::new);
+        if (actor.getRole() != UserRole.ADMIN) {
+            throw new AdminRequiredException();
+        }
+        User target = locked.stream().filter(user -> user.getUsername().equalsIgnoreCase(targetUsername)).findFirst()
+                .orElseThrow(ProfileNotFoundException::new);
+        if (target == actor) {
+            throw new OwnRoleChangeException();
+        }
+        target.changeRole(role, Instant.now(clock));
+        users.flush();
+        return new UserRoleView(target.getUsername(), target.getRole());
     }
 
     @Override

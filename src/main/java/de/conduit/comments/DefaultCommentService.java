@@ -12,6 +12,7 @@ import de.conduit.comments.exception.CommentUserNotFoundException;
 import de.conduit.users.AuthorProfiles;
 import de.conduit.users.AuthorProfiles.AuthorProfile;
 import de.conduit.users.Following;
+import de.conduit.users.UserRoles;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,16 +32,18 @@ public class DefaultCommentService implements CommentService {
     private final AuthorProfiles authors;
     private final Clock clock;
     private final Following following;
+    private final UserRoles roles;
 
     public DefaultCommentService(
             ArticleRepository articles, CommentRepository comments,
-            AuthorProfiles authors, Clock clock, Following following
+            AuthorProfiles authors, Clock clock, Following following, UserRoles roles
     ) {
         this.articles = articles;
         this.comments = comments;
         this.authors = authors;
         this.clock = clock;
         this.following = following;
+        this.roles = roles;
     }
 
     @Override
@@ -89,7 +92,7 @@ public class DefaultCommentService implements CommentService {
                 .orElseThrow(ArticleNotFoundException::new);
         Comment comment = comments.findByIdAndArticleId(commentId, article.getId())
                 .orElseThrow(CommentNotFoundException::new);
-        if (!comment.isAuthoredBy(actorId)) {
+        if (!comment.isAuthoredBy(actorId) && !roles.canModerateComments(actorId)) {
             throw new CommentAccessDeniedException();
         }
         comments.delete(comment);

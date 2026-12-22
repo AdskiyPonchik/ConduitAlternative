@@ -59,6 +59,24 @@ class DemoRequestFilterTests {
         assertThat(call("POST", "/api/articles", "x".repeat(17)).getStatus()).isEqualTo(413);
     }
 
+    @Test void multipartBodiesStayReadableAndNeedADeclaredLength() throws Exception {
+        var request = request("POST", "/api/images", "x".repeat(16));
+        request.setContentType("multipart/form-data; boundary=x");
+        AtomicInteger passed = new AtomicInteger();
+        filter.doFilter(request, new MockHttpServletResponse(), (req, res) -> {
+            assertThat(req.getInputStream().readAllBytes()).hasSize(16);
+            passed.incrementAndGet();
+        });
+        assertThat(passed).hasValue(1);
+        var unknownLength = new HttpServletRequestWrapper(request) {
+            @Override public long getContentLengthLong() { return -1; }
+        };
+        var response = new MockHttpServletResponse();
+        filter.doFilter(unknownLength, response, (req, res) -> passed.incrementAndGet());
+        assertThat(response.getStatus()).isEqualTo(411);
+        assertThat(passed).hasValue(1);
+    }
+
     @Test void unknownLengthBodiesAreBoundedToo() throws Exception {
         var request = request("POST", "/api/articles", "x".repeat(17));
         var chunked = new HttpServletRequestWrapper(request) {

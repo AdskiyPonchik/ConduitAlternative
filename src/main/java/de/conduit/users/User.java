@@ -136,6 +136,20 @@ public class User {
         this.updatedAt = validNow;
     }
 
+    public void changeRole(UserRole role, Instant now) {
+        UserRole nextRole = Objects.requireNonNull(role, "role is required");
+        Instant validNow = Objects.requireNonNull(now, "now is required");
+        if (this.role == nextRole) {
+            return;
+        }
+        this.role = nextRole;
+        this.updatedAt = validNow;
+    }
+
+    public void changeImage(String imageUrl, Instant now) {
+        updateAccount(null, null, null, null, imageUrl == null ? "" : imageUrl, now);
+    }
+
 
     public UUID getId() {
         return id;

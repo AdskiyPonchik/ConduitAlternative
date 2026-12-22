@@ -13,6 +13,7 @@
     :key="comment.id"
     :comment="comment"
     :username="username"
+    :can-moderate="canModerateComments"
     :deleting="deleting"
     @remove-comment="() => removeComment(comment.id)"
   />
@@ -34,7 +35,7 @@ import useAsync from 'src/utils/use-async'
 const route = useRoute()
 const slug = computed(() => String(route.params.slug ?? ''))
 
-const { user } = storeToRefs(useUserStore())
+const { user, canModerateComments } = storeToRefs(useUserStore())
 
 const username = computed(() => user.value?.username)
 

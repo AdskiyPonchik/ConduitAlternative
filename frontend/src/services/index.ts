@@ -7,6 +7,12 @@ export const limit = 10
 
 export const api = new Api({
   customFetch: async (input, init) => {
+    // baseApiParams declares JSON. The browser has to set the multipart boundary itself.
+    if (init?.body instanceof FormData) {
+      const headers = new Headers(init.headers)
+      headers.delete('content-type')
+      init = { ...init, headers }
+    }
     const authorization = new Headers(init?.headers).get('Authorization')
     const response = await fetch(input, init)
     const token = getSession()?.token

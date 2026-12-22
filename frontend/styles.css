@@ -1524,3 +1524,8 @@ footer > .container {
   margin-right: 5px;
   cursor: pointer;
 }
+
+/* Uploaded pictures can be wider than the text. */
+.article-content img { max-width: 100%; height: auto; }
+/* Browsers give fieldsets a minimum width of their content. */
+fieldset { min-width: 0; }

@@ -12,10 +12,10 @@ async function account(request: APIRequestContext) {
   return (await response.json()).user
 }
 
-async function signIn(page: Page, email: string) {
+async function signIn(page: Page, email: string, accountPassword = password) {
   await page.goto('/login')
   await page.getByRole('textbox', { name: 'Email', exact: true }).fill(email)
-  await page.getByLabel('Password', { exact: true }).fill(password)
+  await page.getByLabel('Password', { exact: true }).fill(accountPassword)
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(page).toHaveURL('/')
 }
@@ -203,4 +203,97 @@ test('search finds articles by every word, in Cyrillic, and explains an empty re
   await field.fill(`${word} missing`)
   await field.press('Enter')
   await expect(page.getByText('No articles match your search.', { exact: true })).toBeVisible()
+})
+
+// A valid 1×1 PNG, so the browser can decode it.
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')
+const loaded = (image: Element) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth === 1
+
+test('profile and article images are uploaded, displayed and deleted', async ({ page, request }) => {
+  const user = await account(request)
+  const created = await request.post('/api/articles', {
+    headers: { Authorization: `Token ${user.token}` },
+    data: { article: { title: 'Article with a picture', description: 'Upload scenario', body: 'Text', tagList: [] } },
+  })
+  const slug = (await created.json()).article.slug
+  await signIn(page, user.email)
+  await page.goto('/settings')
+  const picture = page.getByLabel('Upload profile picture')
+  await picture.setInputFiles({ name: 'fake.png', mimeType: 'image/png', buffer: Buffer.from('<svg/>') })
+  await expect(page.getByRole('alert')).toContainText('JPEG or PNG')
+  await picture.setInputFiles({ name: 'large.png', mimeType: 'image/png', buffer: Buffer.concat([png, Buffer.alloc(2 * 1024 * 1024)]) })
+  await expect(page.getByRole('alert')).toContainText('2 MB')
+  await picture.setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: png })
+  await expect(page.getByLabel('Avatar picture url')).toHaveValue(/^\/api\/images\//)
+  await page.goto(`/profile/${user.username}`)
+  await expect.poll(() => page.locator('.user-info img').evaluate(loaded)).toBe(true)
+
+  // The container rejects this before the application sees the file.
+  const large = await request.post('/api/images', {
+    headers: { Authorization: `Token ${user.token}` },
+    multipart: { file: { name: 'large.png', mimeType: 'image/png', buffer: Buffer.concat([png, Buffer.alloc(2 * 1024 * 1024)]) } },
+  })
+  expect(large.status()).toBe(413)
+  expect((await large.json()).errors.body[0]).toContain('2 MB')
+
+  await page.goto(`/article/${slug}/edit`)
+  await expect(page.getByLabel('Body', { exact: true })).toHaveValue('Text')
+  await page.getByLabel('Add an image').setInputFiles({ name: 'figure.png', mimeType: 'image/png', buffer: png })
+  await expect(page.getByLabel('Body', { exact: true })).toHaveValue(/!\[\]\(\/api\/images\//)
+  await page.getByRole('button', { name: 'Publish Article' }).click()
+  await expect.poll(() => page.getByTestId('article-body').locator('img').evaluate(loaded)).toBe(true)
+  const image = await page.getByTestId('article-body').locator('img').getAttribute('src')
+  await page.goto(`/article/${slug}/edit`)
+  await page.getByRole('button', { name: 'Delete image', exact: true }).click()
+  await expect(page.getByRole('list', { name: 'Article images' })).toHaveCount(0)
+  expect((await request.get(image!)).status()).toBe(404)
+})
+
+test('administrator grants a role and moderators and administrators manage content', async ({ page, request }) => {
+  const author = await account(request)
+  const moderator = await account(request)
+  const headers = { Authorization: `Token ${author.token}` }
+  const created = await request.post('/api/articles', {
+    headers, data: { article: { title: 'Moderated article', description: 'Role scenario', body: 'Text', tagList: [] } },
+  })
+  const slug = (await created.json()).article.slug
+  expect((await request.post(`/api/articles/${slug}/comments`, { headers, data: { comment: { body: 'Rude comment' } } })).status()).toBe(200)
+  await request.put('/api/user', { headers, data: { user: { image: '/favicon.ico' } } })
+
+  await signIn(page, moderator.email)
+  await expect(page.getByRole('link', { name: 'Admin', exact: true })).toHaveCount(0)
+  await page.goto('/admin')
+  await expect(page.getByRole('alert')).toContainText('Only an administrator')
+  await page.goto(`/article/${slug}`)
+  await expect(page.getByText('Rude comment', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Delete comment', exact: true })).toHaveCount(0)
+  await page.goto('/settings')
+  await page.getByRole('button', { name: 'Logout', exact: true }).click()
+
+  await signIn(page, 'java-author@demo.conduit.test', 'conduit-e2e-password-123')
+  await page.getByRole('link', { name: 'Admin', exact: true }).click()
+  await page.getByLabel('Username', { exact: true }).fill(moderator.username)
+  await page.getByLabel('New role', { exact: true }).selectOption('Moderator')
+  await page.getByRole('button', { name: 'Change role', exact: true }).click()
+  await expect(page.getByRole('status')).toContainText('now has the role Moderator')
+  await page.goto(`/profile/${author.username}`)
+  await page.getByRole('button', { name: 'Remove profile picture', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Remove profile picture', exact: true })).toHaveCount(0)
+  await page.goto('/settings')
+  await page.getByRole('button', { name: 'Logout', exact: true }).click()
+
+  await signIn(page, moderator.email)
+  await page.goto(`/article/${slug}`)
+  await expect(page.getByText('Rude comment', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Delete article', exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Delete comment', exact: true }).click()
+  await expect(page.getByText('Rude comment', { exact: true })).toHaveCount(0)
+  await page.goto('/settings')
+  await page.getByRole('button', { name: 'Logout', exact: true }).click()
+
+  await signIn(page, 'java-author@demo.conduit.test', 'conduit-e2e-password-123')
+  await page.goto(`/article/${slug}`)
+  await page.getByRole('button', { name: 'Delete article', exact: true }).first().click()
+  await expect(page).toHaveURL('/')
+  expect((await request.get(`/api/articles/${slug}`)).status()).toBe(404)
 })

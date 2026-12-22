@@ -20,6 +20,8 @@ public interface UserService {
 
     CurrentUser updateCurrentUser(@NotNull UUID userID, @NotNull @Valid UpdateUserCommand command);
 
+    UserRoleView changeRole(@NotNull UUID actorId, @NotBlank String username, @NotNull UserRole role);
+
     ProfileView getProfile(@NotBlank String username, UUID viewerId);
 
     ProfileView follow(@NotNull UUID actorID, @NotBlank String username);

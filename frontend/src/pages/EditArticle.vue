@@ -32,10 +32,11 @@
               </fieldset>
 
               <div class="row">
-                <div class="col-md-6">
+                <div class="col-md-6 col-xs-12">
                   <fieldset class="form-group">
                     <label><strong>Article content (Markdown)</strong></label>
                     <textarea
+                      ref="bodyField"
                       class="form-control"
                       aria-label="Body"
                       v-model="form.body"
@@ -44,7 +45,7 @@
                     />
                   </fieldset>
                 </div>
-                <div class="col-md-6">
+                <div class="col-md-6 col-xs-12">
                   <fieldset class="form-group">
                     <label><strong>Live preview</strong></label>
                     <div
@@ -56,6 +57,25 @@
                   </fieldset>
                 </div>
               </div>
+
+              <fieldset v-if="slug" class="form-group">
+                <ImageUpload label="Add an image" :upload="uploadImage" />
+                <RequestError :message="removeImageError" />
+                <ul v-if="images.length" class="article-images" aria-label="Article images">
+                  <li v-for="image in images" :key="image">
+                    <img :src="image" alt="">
+                    <button type="button" class="btn btn-sm btn-outline-primary" @click="insertImage(image)">
+                      Insert into text
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-danger" :disabled="removingImage" @click="removeImage(image)">
+                      Delete image
+                    </button>
+                  </li>
+                </ul>
+              </fieldset>
+              <p v-else class="text-muted">
+                You can add images after publishing: open the article and choose Edit Article.
+              </p>
 
               <fieldset class="form-group">
                 <input
@@ -109,9 +129,11 @@ import { api, isFetchError } from 'src/services'
 import type { Article } from 'src/services/api'
 import renderMarkdown from 'src/plugins/marked'
 import { useUserStore } from 'src/store/user'
+import ImageUpload from 'src/components/ImageUpload.vue'
 import RequestError from 'src/components/RequestError.vue'
 import { readDraft, saveDraft, removeDraft } from 'src/utils/drafts'
 import { errorMessages } from 'src/utils/errors'
+import useAsync from 'src/utils/use-async'
 
 interface FormState {
   title: string
@@ -144,6 +166,28 @@ function removeTag(tag: string) {
   form.tagList = form.tagList.filter(t => t !== tag)
 }
 
+const images = ref<string[]>([])
+const bodyField = ref<HTMLTextAreaElement>()
+
+async function uploadImage(file: File) {
+  const target = slug.value
+  const { image } = (await api.images.uploadArticleImage(target, { file })).data
+  if (slug.value !== target) return
+  images.value.push(image)
+  insertImage(image)
+}
+
+function insertImage(image: string) {
+  const position = bodyField.value?.selectionStart ?? form.body.length
+  const before = form.body.slice(0, position)
+  form.body = `${before}${before && '\n\n'}![](${image})\n\n${form.body.slice(position)}`
+}
+
+const { active: removingImage, error: removeImageError, run: removeImage } = useAsync(async (image: string) => {
+  await api.images.deleteArticleImage(image.split('/').pop()!)
+  images.value = images.value.filter(other => other !== image)
+})
+
 const renderedBody = computed(() => renderMarkdown(form.body))
 
 const loading = ref(false)
@@ -170,6 +214,7 @@ async function loadArticle() {
     Object.assign(form, article ? {
       title: article.title, description: article.description, body: article.body, tagList: article.tagList,
     } : { title: '', description: '', body: '', tagList: [] })
+    images.value = [...article?.images ?? []]
     const draft = readDraft<FormState>(draftKey.value)
     draftRestored.value = !!draft && typeof draft.title === 'string' && typeof draft.description === 'string'
       && typeof draft.body === 'string' && Array.isArray(draft.tagList) && draft.tagList.every(tag => typeof tag === 'string')
@@ -215,3 +260,9 @@ async function onSubmit() {
   finally { saving.value = false }
 }
 </script>
+
+<style scoped>
+.article-images { list-style: none; margin: 12px 0 0; padding: 0; }
+.article-images li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.article-images img { width: 72px; height: 48px; object-fit: cover; }
+</style>

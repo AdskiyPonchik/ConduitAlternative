@@ -13,6 +13,11 @@
             </li>
           </ul>
 
+          <div class="form-group picture">
+            <UserAvatar :username="userStore.user?.username ?? ''" :image="userStore.user?.image" />
+            <ImageUpload label="Upload profile picture" :upload="uploadPicture" />
+          </div>
+
           <form @submit.prevent="onSubmit">
             <fieldset>
               <fieldset class="form-group">
@@ -87,6 +92,8 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import ImageUpload from 'src/components/ImageUpload.vue'
+import UserAvatar from 'src/components/UserAvatar.vue'
 import { routerPush } from 'src/router'
 import { api } from 'src/services'
 import type { UpdateUser } from 'src/services/api'
@@ -98,6 +105,13 @@ import { signInAfterExpiry } from 'src/utils/use-async'
 const form: UpdateUser = reactive({})
 
 const userStore = useUserStore()
+async function uploadPicture(file: File) {
+  const { image } = (await api.images.uploadProfileImage({ file })).data
+  // The server has already saved the new picture; other unsaved fields stay as they are.
+  if (userStore.user) userStore.updateUser({ ...userStore.user, image })
+  form.image = image
+}
+
 const errors = ref<Record<string, string[]>>({})
 const saving = ref(false)
 
@@ -155,3 +169,8 @@ const isButtonDisabled = computed(() =>
   && !form.password,
 )
 </script>
+
+<style scoped>
+.picture { display: flex; align-items: center; gap: 16px; }
+.picture > img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; }
+</style>

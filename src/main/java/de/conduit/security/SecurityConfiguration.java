@@ -115,7 +115,9 @@ public class SecurityConfiguration {
                         ).permitAll()
                         .requestMatchers(HttpMethod.GET,
                                 "/api/profiles/{username}",
-                                "/api/profiles/{username}/")
+                                "/api/profiles/{username}/",
+                                "/api/images/{id}",
+                                "/api/images/{id}/")
                         .permitAll()
                         .anyRequest().authenticated()
                 )

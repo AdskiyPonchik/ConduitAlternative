@@ -70,7 +70,7 @@ The demo profile enables a servlet filter inside Spring Security, after bearer-t
 | Other API writes | 30 per 60 seconds | Verified JWT subject, otherwise connection IP |
 | Write request body | 524,288 bytes (512 KiB) | Per request |
 
-The budgets use fixed windows starting with the first request. Rejected requests return HTTP `429`, `Retry-After` and the usual `errors.body` envelope. Oversize bodies return `413`. A bounded stream read also rejects chunked bodies without trusting `Content-Length`; the buffered bytes remain available to Spring MVC's JSON converter. Public GET requests do not spend the write budget.
+The budgets use fixed windows starting with the first request. Rejected requests return HTTP `429`, `Retry-After` and the usual `errors.body` envelope. Oversize bodies return `413`. A bounded stream read also rejects chunked bodies without trusting `Content-Length`; the buffered bytes remain available to Spring MVC's JSON converter. Public GET requests do not spend the write budget. Multipart uploads need a declared length (`411` otherwise) and are not buffered, because Tomcat parses them from the original stream; the 512 KiB limit therefore also applies to images in the demo.
 
 Configuration properties are under `conduit.demo.limits` in `application-demo.yaml`. The map is capped at 10,000 live keys and expired windows are removed. Limits are process-local and reset on restart; this is a small demo safeguard, not a distributed quota system.
 

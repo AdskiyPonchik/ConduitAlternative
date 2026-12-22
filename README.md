@@ -2,7 +2,7 @@
 
 A Conduit / RealWorld-style publishing app built with Java, Spring Boot and Vue. I use this project to learn Spring by rebuilding the backend of an earlier .NET application and connecting it to a Vue client.
 
-Users can write articles, leave comments, save favorites and follow other authors. The personal feed shows articles from followed authors.
+Users can write articles with images, leave comments, save favorites and follow other authors. Moderators and administrators manage content. The personal feed shows articles from followed authors.
 
 ## Stack
 
@@ -87,10 +87,24 @@ If the backend runs elsewhere, create `frontend/.env.local` with `VITE_API_PROXY
 | Comments | `GET/POST /api/articles/{slug}/comments`, `DELETE /api/articles/{slug}/comments/{id}` |
 | Tags | `GET /api/tags` |
 | Search | `GET /api/search?query=...` |
+| Roles | `PUT /api/user/{username}/role` |
+| Images | `GET/DELETE /api/images/{id}`, `POST /api/images`, `POST /api/images/articles/{slug}`, `DELETE /api/images/profiles/{username}` |
 
 Search returns articles that contain every word of the query in the title, description, body or tags. It ignores case and matches parts of words.
 
-Article lists accept `tag`, `author`, `favorited`, `limit` and `offset`. Public reads work without a token; writing content and reading the personal feed require authentication. Only an article's author can edit or delete it. Only a comment's author can delete that comment.
+Article lists accept `tag`, `author`, `favorited`, `limit` and `offset`. Public reads work without a token; writing content and reading the personal feed require authentication. An article can be edited or deleted by its author or an administrator. A comment can be deleted by its author, a moderator or an administrator.
+
+### Roles
+
+Every new account has the role `User`. An administrator assigns `User`, `Moderator` or `Admin` on the Admin page or with `PUT /api/user/{username}/role` and the body `{"user":{"role":"Moderator"}}`. Roles are read from the database for each check, so a change also applies to tokens issued earlier. Administrators cannot change their own role, which keeps at least one administrator.
+
+To create the first administrator, register an account, set `CONDUIT_ADMIN_USERNAME=<username>` in `.env` and restart the backend. The setting has no effect once an administrator exists.
+
+### Images
+
+Uploads are multipart forms with one `file` field: JPEG or PNG, at most 2 MB, checked by the file's first bytes. `POST /api/images` replaces the caller's profile picture. `POST /api/images/articles/{slug}` attaches an image to an existing article; its address is listed in `article.images` and can be used in the Markdown text. Deleting an article deletes its images. One account can store 100 images.
+
+Files are stored in PostgreSQL. This keeps them in the same transaction and backup as the rest of the data, at the cost of a larger database. Images are not resized, and metadata such as a photo's location is not removed.
 
 For example, registration expects a `user` wrapper:
 
@@ -152,9 +166,10 @@ See [demo setup and reset policy](docs/demo.md) before enabling this profile. [I
 
 ```text
 src/main/java/de/conduit/
-  users/          accounts, profiles and follows
+  users/          accounts, roles, profiles and follows
   articles/       articles, tags, favorites and feed queries
   comments/       comments and their permissions
+  images/         profile pictures and article images
   security/       password hashing, JWT and access rules
   config/         shared configuration
   demo/           opt-in demo initialization, metadata and request limits

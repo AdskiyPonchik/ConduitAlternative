@@ -61,7 +61,7 @@ public class DemoDataService {
             throw new IllegalStateException("CONDUIT_DEMO_PASSWORD must contain 15–128 characters");
         }
         if (reset) {
-            for (String table : List.of("comments", "article_favorites", "user_follows", "article_tags", "articles", "users", "demo_state")) {
+            for (String table : List.of("images", "comments", "article_favorites", "user_follows", "article_tags", "articles", "users", "demo_state")) {
                 entities.createNativeQuery("delete from " + table).executeUpdate();
             }
             entities.clear();

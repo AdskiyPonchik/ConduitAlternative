@@ -11,7 +11,7 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [
     {
-      command: '../mvnw spring-boot:test-run -Dspring-boot.run.main-class=de.conduit.E2eApplication -Dspring-boot.run.arguments="--spring.config.import= --server.port=18080 --conduit.demo.enabled=true --conduit.demo.database-name=conduit_test_demo --conduit.demo.password=conduit-e2e-password-123 --conduit.demo.limits.enabled=false --conduit.jwt.secret=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=" -f ../pom.xml',
+      command: '../mvnw spring-boot:test-run -Dspring-boot.run.main-class=de.conduit.E2eApplication -Dspring-boot.run.arguments="--spring.config.import= --server.port=18080 --conduit.demo.enabled=true --conduit.demo.database-name=conduit_test_demo --conduit.demo.password=conduit-e2e-password-123 --conduit.demo.limits.enabled=false --conduit.admin.initial-username=java-author --conduit.jwt.secret=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=" -f ../pom.xml',
       url: 'http://127.0.0.1:18080/api/demo',
       timeout: 180_000,
       stdout: 'pipe',
