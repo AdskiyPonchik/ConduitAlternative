@@ -4,3 +4,8 @@ ignoredBuiltDependencies:
 
 onlyBuiltDependencies:
   - esbuild
+
+# Patched versions for the HTML formatter used by @vue/test-utils.
+overrides:
+  js-beautify>glob: ^14.0.6
+  editorconfig>minimatch: ^11.0.8
