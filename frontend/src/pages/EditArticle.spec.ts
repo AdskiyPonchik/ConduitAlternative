@@ -68,6 +68,17 @@ describe('# EditArticle page', () => {
     await waitFor(() => expect(router.currentRoute.value.params.slug).toBe('article-foo'))
   })
 
+  it('does not accept edits until the existing article has loaded', async () => {
+    server.use(['GET', '/api/articles/*', { article: fixtures.article }])
+    const { getByPlaceholderText } = render(EditArticle, await renderOptions({
+      initialState, initialRoute: { name: 'edit-article', params: { slug: 'article-foo' } },
+    }))
+    const body = getByPlaceholderText('Write your article (in markdown)')
+    expect(body).toBeDisabled()
+    await waitFor(() => expect(body).toBeEnabled())
+    expect(body).toHaveValue(fixtures.article.body)
+  })
+
   it('can remove a selected tag before creating an article', async () => {
     server.use(['POST', '/api/articles', { article: fixtures.article }])
     const { getByRole, getByPlaceholderText } = render(EditArticle, await renderOptions({

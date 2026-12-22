@@ -10,88 +10,91 @@
           <p v-if="loading">Article is downloading...</p>
           <p v-if="draftRestored" role="status">Your draft has been restored.</p>
           <form @submit.prevent="onSubmit">
-            <fieldset class="form-group">
-              <input
-                type="text"
-                class="form-control form-control-lg"
-                aria-label="Title"
-                v-model="form.title"
-                placeholder="Article Title"
-              >
-            </fieldset>
-            <fieldset class="form-group">
-              <input
-                type="text"
-                class="form-control form-control-lg"
-                aria-label="Description"
-                v-model="form.description"
-                placeholder="What's this article about?"
-              >
-            </fieldset>
-
-            <div class="row">
-              <div class="col-md-6">
-                <fieldset class="form-group">
-                  <label><strong>Article content (Markdown)</strong></label>
-                  <textarea
-                    class="form-control"
-                    aria-label="Body"
-                    v-model="form.body"
-                    placeholder="Write your article (in markdown)"
-                    :rows="12"
-                  />
-                </fieldset>
-              </div>
-              <div class="col-md-6">
-                <fieldset class="form-group">
-                  <label><strong>Live preview</strong></label>
-                  <div
-                    id="article-content"
-                    class="form-control article-content"
-                    v-html="renderedBody"
-                    style="min-height: 290px; height: auto; overflow-y: auto; background-color: #fafafa; border: 1px solid #ccc; padding: 10px; border-radius: 4px;"
-                  />
-                </fieldset>
-              </div>
-            </div>
-
-            <fieldset class="form-group">
-              <input
-                v-if="!slug"
-                type="text"
-                class="form-control"
-                aria-label="Tags"
-                v-model="newTag"
-                placeholder="Enter tags"
-                @change="addTag"
-                @keypress.enter.prevent="addTag"
-              >
-              <div class="tag-list">
-                <span
-                  v-for="tag in form.tagList"
-                  :key="tag"
-                  class="tag-default tag-pill"
+            <!-- Text typed before the article arrives would be overwritten by it. -->
+            <fieldset :disabled="loading || !!loadError">
+              <fieldset class="form-group">
+                <input
+                  type="text"
+                  class="form-control form-control-lg"
+                  aria-label="Title"
+                  v-model="form.title"
+                  placeholder="Article Title"
                 >
-                  <i
-                    v-if="!slug"
-                    class="ion-close-round"
-                    role="button"
-                    :aria-label="`Delete tag: ${tag}`"
-                    tabindex="0"
-                    @click="removeTag(tag)"
-                    @keypress.enter="removeTag(tag)"
-                  />
-                  {{ tag }}
-                </span>
+              </fieldset>
+              <fieldset class="form-group">
+                <input
+                  type="text"
+                  class="form-control form-control-lg"
+                  aria-label="Description"
+                  v-model="form.description"
+                  placeholder="What's this article about?"
+                >
+              </fieldset>
+
+              <div class="row">
+                <div class="col-md-6">
+                  <fieldset class="form-group">
+                    <label><strong>Article content (Markdown)</strong></label>
+                    <textarea
+                      class="form-control"
+                      aria-label="Body"
+                      v-model="form.body"
+                      placeholder="Write your article (in markdown)"
+                      :rows="12"
+                    />
+                  </fieldset>
+                </div>
+                <div class="col-md-6">
+                  <fieldset class="form-group">
+                    <label><strong>Live preview</strong></label>
+                    <div
+                      id="article-content"
+                      class="form-control article-content"
+                      v-html="renderedBody"
+                      style="min-height: 290px; height: auto; overflow-y: auto; background-color: #fafafa; border: 1px solid #ccc; padding: 10px; border-radius: 4px;"
+                    />
+                  </fieldset>
+                </div>
               </div>
+
+              <fieldset class="form-group">
+                <input
+                  v-if="!slug"
+                  type="text"
+                  class="form-control"
+                  aria-label="Tags"
+                  v-model="newTag"
+                  placeholder="Enter tags"
+                  @change="addTag"
+                  @keypress.enter.prevent="addTag"
+                >
+                <div class="tag-list">
+                  <span
+                    v-for="tag in form.tagList"
+                    :key="tag"
+                    class="tag-default tag-pill"
+                  >
+                    <i
+                      v-if="!slug"
+                      class="ion-close-round"
+                      role="button"
+                      :aria-label="`Delete tag: ${tag}`"
+                      tabindex="0"
+                      @click="removeTag(tag)"
+                      @keypress.enter="removeTag(tag)"
+                    />
+                    {{ tag }}
+                  </span>
+                </div>
+              </fieldset>
+              <button
+                type="submit"
+                class="btn btn-lg pull-xs-right btn-primary"
+                :disabled="loading || !!loadError || saving || !(form.title && form.description && form.body)"
+              >
+                Publish Article
+              </button>
             </fieldset>
-            <button
-              type="submit"
-              class="btn btn-lg pull-xs-right btn-primary"
-              :disabled="loading || !!loadError || saving || !(form.title && form.description && form.body)"
-            >
-              Publish Article
-            </button>
           </form>
         </div>
       </div>

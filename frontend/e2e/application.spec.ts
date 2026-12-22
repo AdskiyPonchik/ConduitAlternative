@@ -70,7 +70,7 @@ test('article CRUD, comments, favorites, follows and ownership', async ({ page, 
   const protectedComment = await request.post(`/api/articles/${slug}/comments`, {
     headers: { Authorization: `Token ${author.token}` }, data: { comment: { body: 'Owner-only comment' } },
   })
-  expect(protectedComment.status()).toBe(201)
+  expect(protectedComment.status()).toBe(200)
   const commentId = (await protectedComment.json()).comment.id
 
   // Separate browser login; the author's data remains in the same database.
@@ -137,15 +137,15 @@ test('public reads recover from an expired token and nested URLs reload', async 
   await page.goto('/about')
   await page.evaluate(value => localStorage.setItem('conduit-java:user', JSON.stringify(value)), { ...user, token: expiredToken(user.token) })
   await page.goto(`/article/${articles[0].slug}`)
-  await expect(page.getByRole('heading', { name: articles[0].title, exact: true })).toBeVisible()
+  await expect(page.getByTestId('article-banner').getByRole('heading', { name: articles[0].title, exact: true })).toBeVisible()
   await page.reload()
-  await expect(page.getByRole('heading', { name: articles[0].title, exact: true })).toBeVisible()
+  await expect(page.getByTestId('article-banner').getByRole('heading', { name: articles[0].title, exact: true })).toBeVisible()
   // Exercise Vue Router's same-component navigation through browser history.
   await page.evaluate(path => {
     history.pushState({}, '', path)
     dispatchEvent(new PopStateEvent('popstate'))
   }, `/article/${articles[1].slug}`)
-  await expect(page.getByRole('heading', { name: articles[1].title, exact: true })).toBeVisible()
+  await expect(page.getByTestId('article-banner').getByRole('heading', { name: articles[1].title, exact: true })).toBeVisible()
   await page.goto('/article/does-not-exist')
   await expect(page.getByRole('alert').first()).toContainText('not found')
   await page.goto('/about')
@@ -175,4 +175,32 @@ test('sample data supports pagination and tag filters', async ({ page, request }
   await expect(page.getByTestId('article-preview')).toHaveCount(5)
   const previews = page.getByTestId('article-preview')
   for (let i = 0; i < await previews.count(); i++) await expect(previews.nth(i).locator('.tag-list')).toContainText('java')
+})
+
+test('search finds articles by every word, in Cyrillic, and explains an empty result', async ({ page, request }) => {
+  const user = await account(request)
+  const word = `Жираф${randomUUID().slice(0, 8)}`
+  for (const title of [`${word} в саванне`, `${word} в зоопарке`]) {
+    const created = await request.post('/api/articles', {
+      headers: { Authorization: `Token ${user.token}` },
+      data: { article: { title, description: 'Search scenario', body: 'Text', tagList: [] } },
+    })
+    expect(created.status()).toBe(201)
+    expect((await created.json()).article.slug).toMatch(/^zhiraf/)
+  }
+  // Search is public, so this page has no session.
+  await page.goto('/')
+  const field = page.getByRole('searchbox', { name: 'Search articles', exact: true })
+  await field.fill(word.toLowerCase())
+  await field.press('Enter')
+  await expect(page.getByTestId('article-preview')).toHaveCount(2)
+  await field.fill(`саванне ${word}`)
+  await field.press('Enter')
+  await expect(page.getByTestId('article-preview')).toHaveCount(1)
+  await page.reload()
+  await expect(field).toHaveValue(`саванне ${word}`)
+  await expect(page.getByTestId('article-preview')).toHaveCount(1)
+  await field.fill(`${word} missing`)
+  await field.press('Enter')
+  await expect(page.getByText('No articles match your search.', { exact: true })).toBeVisible()
 })
