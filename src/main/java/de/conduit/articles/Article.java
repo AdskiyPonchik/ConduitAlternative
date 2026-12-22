@@ -121,7 +121,7 @@ public class Article {
     }
 
     private static String makeSlug(String title, UUID id) {
-        String prefix = Normalizer.normalize(title, Normalizer.Form.NFD)
+        String prefix = Normalizer.normalize(CyrillicTransliteration.toLatin(title), Normalizer.Form.NFD)
                 .replaceAll("\\p{M}+", "")
                 .toLowerCase(Locale.ROOT)
                 .replaceAll("[^a-z0-9]+", "-")

@@ -5,6 +5,7 @@ export type AppRouteNames =
   | 'global-feed'
   | 'my-feed'
   | 'tag'
+  | 'search'
   | 'article'
   | 'create-article'
   | 'edit-article'
@@ -35,6 +36,11 @@ export const routes: RouteRecordRaw[] = [
   {
     name: 'tag',
     path: '/tag/:tag',
+    component: () => import('./pages/Home.vue'),
+  },
+  {
+    name: 'search',
+    path: '/search',
     component: () => import('./pages/Home.vue'),
   },
   {

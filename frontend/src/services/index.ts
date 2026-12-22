@@ -18,7 +18,7 @@ export const api = new Api({
     const path = new URL(String(input), location.origin).pathname.replace(/\/$/, '')
     const publicRead = path !== '/api/articles/feed' && (
       /^\/api\/articles(?:\/[^/]+(?:\/comments)?)?$/.test(path)
-      || /^\/api\/profiles\/[^/]+$/.test(path) || path === '/api/tags'
+      || /^\/api\/profiles\/[^/]+$/.test(path) || path === '/api/tags' || path === '/api/search'
     )
     if (response.status === 401 && authorization && !getSession()
       && (init?.method ?? 'GET').toUpperCase() === 'GET' && publicRead) {

@@ -6,7 +6,7 @@ Users can write articles, leave comments, save favorites and follow other author
 
 ## Stack
 
-- Java 21, Spring Boot 4.1.1, Maven Wrapper
+- Java 21, Spring Boot 4.1.4, Maven Wrapper
 - Spring MVC, Spring Security and JWT authentication
 - Spring Data JPA / Hibernate, PostgreSQL 16, Flyway
 - Vue 3, TypeScript, Pinia, Vue Router and Vite
@@ -25,19 +25,19 @@ docker run --name conduit-postgres \
   -e POSTGRES_DB=conduit \
   -e POSTGRES_USER=conduit \
   -e POSTGRES_PASSWORD=conduit \
-  -p 127.0.0.1:5432:5432 \
+  -p 127.0.0.1:5434:5432 \
   -v conduit-postgres-data:/var/lib/postgresql/data \
   -d postgres:16-alpine
 ```
 
-These credentials are for local development. On later runs, start the existing container with `docker start conduit-postgres`.
+The host port is 5434, so the container does not collide with another PostgreSQL on 5432. These credentials are for local development. On later runs, start the existing container with `docker start conduit-postgres`.
 
 ### 2. Configure the backend
 
 Copy `.env.example` to `.env` in the repository root and replace its placeholders. The backend reads it as a properties file:
 
 ```properties
-spring.datasource.url=jdbc:postgresql://localhost:5432/conduit
+spring.datasource.url=jdbc:postgresql://localhost:5434/conduit
 spring.datasource.username=conduit
 spring.datasource.password=conduit
 CONDUIT_JWT_SECRET=replace-with-a-base64-key
@@ -86,6 +86,9 @@ If the backend runs elsewhere, create `frontend/.env.local` with `VITE_API_PROXY
 | Favorites | `POST/DELETE /api/articles/{slug}/favorite` |
 | Comments | `GET/POST /api/articles/{slug}/comments`, `DELETE /api/articles/{slug}/comments/{id}` |
 | Tags | `GET /api/tags` |
+| Search | `GET /api/search?query=...` |
+
+Search returns articles that contain every word of the query in the title, description, body or tags. It ignores case and matches parts of words.
 
 Article lists accept `tag`, `author`, `favorited`, `limit` and `offset`. Public reads work without a token; writing content and reading the personal feed require authentication. Only an article's author can edit or delete it. Only a comment's author can delete that comment.
 

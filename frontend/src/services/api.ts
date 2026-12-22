@@ -844,16 +844,15 @@ export class Api<
   };
   search = {
     /**
-     * @description Search articles by keywords in title, body and tags. Auth is required
+     * @description Search articles by keywords in title, description, body and tags. Auth is optional
      *
      * @tags Search
      * @name SearchArticles
      * @request GET:/search
-     * @secure
      */
     searchArticles: (
       query: {
-        /** Keywords separated by spaces (encoded as + in URL) */
+        /** Keywords separated by spaces; every keyword must match */
         query: string;
         /** @min 0 */
         offset?: number;
@@ -872,7 +871,6 @@ export class Api<
         path: `/search`,
         method: "GET",
         query: query,
-        secure: true,
         ...params,
       }),
   };

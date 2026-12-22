@@ -93,6 +93,8 @@ public class SecurityConfiguration {
                                 "/api/articles/",
                                 "/api/tags",
                                 "/api/tags/",
+                                "/api/search",
+                                "/api/search/",
                                 "/api/demo",
                                 "/api/demo/"
                         ).permitAll()

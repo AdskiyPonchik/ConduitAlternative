@@ -78,7 +78,7 @@
           </div>
           <ul class="limits-list">
             <li>JWTs expire after 15 minutes by default. There is no refresh-token flow. The client currently stores the token in localStorage.</li>
-            <li>The feed follows subscriptions. There is no recommendation engine, full-text search or live push update.</li>
+            <li>The feed follows subscriptions. There is no recommendation engine or live push update. Search matches keywords, without ranking or word forms.</li>
             <li>Favorite writes lock the article row. That keeps concurrent changes predictable, but also serializes these writes for a popular article.</li>
             <li>No load benchmark has been published. This page makes no throughput or latency claims.</li>
           </ul>

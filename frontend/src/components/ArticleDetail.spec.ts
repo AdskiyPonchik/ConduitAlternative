@@ -1,3 +1,5 @@
+// DOMPurify does not sanitize in happy-dom.
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 import { render, waitFor } from '@testing-library/vue'
 import fixtures from 'src/utils/test/fixtures'

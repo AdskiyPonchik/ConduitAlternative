@@ -46,8 +46,10 @@ interface Props {
   useTagFeed?: boolean
   useUserFeed?: boolean
   useUserFavorited?: boolean
+  useSearchFeed?: boolean
   tag: string
   username: string
+  searchQuery?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -56,6 +58,8 @@ const props = withDefaults(defineProps<Props>(), {
   useTagFeed: false,
   useUserFavorited: false,
   useUserFeed: false,
+  useSearchFeed: false,
+  searchQuery: '',
 })
 
 const allLinks = computed<ArticlesListNavLink[]>(() => [
@@ -88,6 +92,13 @@ const allLinks = computed<ArticlesListNavLink[]>(() => [
     routeParams: { username: props.username },
     title: 'Favorited Articles',
   },
+  {
+    name: 'search-feed',
+    routeName: 'search',
+    routeQuery: { q: props.searchQuery },
+    title: `Search: ${props.searchQuery}`,
+    icon: 'ion-search',
+  },
 ])
 
 const { isAuthorized } = storeToRefs(useUserStore())
@@ -98,6 +109,7 @@ const show = computed<Record<ArticlesType, boolean>>(() => ({
   'tag-feed': props.useTagFeed && props.tag !== '',
   'user-feed': props.useUserFeed && props.username !== '',
   'user-favorites-feed': props.useUserFavorited && props.username !== '',
+  'search-feed': props.useSearchFeed && props.searchQuery !== '',
 }))
 
 const links = computed<ArticlesListNavLink[]>(() => allLinks.value.filter(link => show.value[link.name]))

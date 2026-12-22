@@ -3,6 +3,7 @@
     v-bind="$attrs"
     :tag="tag"
     :username="username"
+    :search-query="searchQuery"
   />
 
   <RequestError :message="error" retry @retry="fetchArticles" />
@@ -17,7 +18,7 @@
     v-else-if="!error && articles.length === 0"
     class="article-preview"
   >
-    No articles are here... yet.
+    {{ searchQuery ? 'No articles match your search.' : 'No articles are here... yet.' }}
   </div>
 
   <template v-else>
@@ -54,6 +55,7 @@ const {
   changePage,
   tag,
   username,
+  searchQuery,
 } = useArticles()
 
 </script>

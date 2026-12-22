@@ -38,6 +38,24 @@ class ArticleContentTests {
         assertThat(article.getUpdatedAt()).isEqualTo(before.plusSeconds(3));
     }
 
+    @Test
+    void slugKeepsReadableTitlesInCyrillicAndLatin() {
+        assertThat(slugPrefix("Привет, мир! Ёжик и йод")).isEqualTo("privet-mir-yozhik-i-yod");
+        assertThat(slugPrefix("Її щука")).isEqualTo("yiyi-shchuka");
+        // "й" written as "и" followed by a combining breve.
+        assertThat(slugPrefix("и\u0306од")).isEqualTo("yod");
+        assertThat(slugPrefix("Über Java 21")).isEqualTo("uber-java-21");
+        assertThat(slugPrefix("日本")).isEqualTo("article");
+        assertThat(slugPrefix("щ".repeat(200))).hasSize(80);
+    }
+
+    private String slugPrefix(String title) {
+        UUID id = UUID.randomUUID();
+        String slug = Article.create(id, UUID.randomUUID(), title, "Description", "Body", List.of(), before).getSlug();
+        assertThat(slug).endsWith("-" + id).hasSizeLessThanOrEqualTo(Article.SLUG_MAX_LENGTH);
+        return slug.substring(0, slug.length() - id.toString().length() - 1);
+    }
+
     private Article article() {
         return Article.create(UUID.randomUUID(), UUID.randomUUID(), "Title", "Description", "Body", List.of("java"), before);
     }

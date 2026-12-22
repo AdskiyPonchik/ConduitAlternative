@@ -18,21 +18,17 @@ public class ArticleQueries {
         this.entityManager = entityManager;
     }
 
-    public long count(String tag, UUID authorId, UUID favoritedById, UUID followedById) {
+    long count(ArticleFilter filter) {
         Number total = (Number) filteredQuery(
-                "select count(*)", Long.class,
-                tag, authorId, favoritedById, followedById, ""
+                "select count(*)", Long.class, filter, ""
         ).getSingleResult();
         return total.longValue();
     }
 
 
-    public List<Article> findPage(
-            String tag, UUID authorId, UUID favoritedById, UUID followedById, int limit, int offset
-    ) {
+    List<Article> findPage(ArticleFilter filter, int limit, int offset) {
         List<UUID> ids = filteredQuery(
-                "select a.id", UUID.class,
-                tag, authorId, favoritedById, followedById,
+                "select a.id", UUID.class, filter,
                 " order by a.created_at desc, a.id desc"
         )
                 .setFirstResult(offset)
@@ -58,11 +54,10 @@ public class ArticleQueries {
     }
 
     private Query filteredQuery(
-            String selection, Class<?> resultType,
-            String tag, UUID authorId, UUID favoritedById, UUID followedById, String ordering
+            String selection, Class<?> resultType, ArticleFilter filter, String ordering
     ) {
         String sql = selection + " from articles a where 1 = 1";
-        if (tag != null) {
+        if (filter.tag() != null) {
             sql += """
                      and exists (
                         select 1 from article_tags t
@@ -70,10 +65,10 @@ public class ArticleQueries {
                      )
                     """;
         }
-        if (authorId != null) {
+        if (filter.authorId() != null) {
             sql += " and a.author_id = :authorId";
         }
-        if (favoritedById != null) {
+        if (filter.favoritedById() != null) {
             sql += """
                      and exists (
                         select 1 from article_favorites f
@@ -82,7 +77,7 @@ public class ArticleQueries {
                     """;
         }
 
-        if (followedById != null) {
+        if (filter.followedById() != null) {
             sql += """
                      and exists (
                         select 1 from user_follows f
@@ -91,19 +86,36 @@ public class ArticleQueries {
                     """;
         }
 
+        // strpos() treats "%" and "_" as ordinary characters, unlike LIKE.
+        for (int i = 0; i < filter.keywords().size(); i++) {
+            sql += """
+                     and (
+                        strpos(lower(a.title), :keyword%1$d) > 0
+                        or strpos(lower(a.description), :keyword%1$d) > 0
+                        or strpos(lower(a.body), :keyword%1$d) > 0
+                        or exists (
+                            select 1 from article_tags k
+                            where k.article_id = a.id and strpos(lower(k.tag), :keyword%1$d) > 0
+                        )
+                     )
+                    """.formatted(i);
+        }
 
         Query query = entityManager.createNativeQuery(sql + ordering, resultType);
-        if (tag != null) {
-            query.setParameter("tag", tag);
+        if (filter.tag() != null) {
+            query.setParameter("tag", filter.tag());
         }
-        if (authorId != null) {
-            query.setParameter("authorId", authorId);
+        if (filter.authorId() != null) {
+            query.setParameter("authorId", filter.authorId());
         }
-        if (favoritedById != null) {
-            query.setParameter("favoritedById", favoritedById);
+        if (filter.favoritedById() != null) {
+            query.setParameter("favoritedById", filter.favoritedById());
         }
-        if (followedById != null) {
-            query.setParameter("followedById", followedById);
+        if (filter.followedById() != null) {
+            query.setParameter("followedById", filter.followedById());
+        }
+        for (int i = 0; i < filter.keywords().size(); i++) {
+            query.setParameter("keyword" + i, filter.keywords().get(i));
         }
         return query;
     }

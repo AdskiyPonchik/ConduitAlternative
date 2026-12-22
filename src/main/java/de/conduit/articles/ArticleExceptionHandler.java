@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-@RestControllerAdvice(assignableTypes = {ArticleController.class, TagController.class})
+@RestControllerAdvice(assignableTypes = {ArticleController.class, ArticleSearchController.class, TagController.class})
 public class ArticleExceptionHandler extends ApiExceptionHandler {
 
     @ExceptionHandler({InvalidArticleQueryException.class, InvalidArticleContentException.class})

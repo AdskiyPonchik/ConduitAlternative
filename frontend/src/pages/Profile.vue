@@ -13,11 +13,11 @@
               Profile is downloading...
             </div>
             <template v-else-if="profile">
-              <img
+              <UserAvatar
                 class="user-img"
-                :alt="profile.username"
-                :src="profile.image"
-              >
+                :username="profile.username"
+                :image="profile.image"
+              />
               <h4>{{ profile.username }}</h4>
               <p v-if="profile.bio">
                 {{ profile.bio }}
@@ -73,6 +73,7 @@ import { useProfile } from 'src/composable/use-profile'
 import type { Profile } from 'src/services/api'
 import { useUserStore } from 'src/store/user'
 import RequestError from 'src/components/RequestError.vue'
+import UserAvatar from 'src/components/UserAvatar.vue'
 
 const route = useRoute()
 const username = computed<string>(() => route.params.username as string)

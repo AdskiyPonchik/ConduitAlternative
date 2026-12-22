@@ -1,13 +1,17 @@
 <template>
   <aside v-if="message" class="container demo-notice" aria-label="Demo instructions">
     <strong>Demo</strong> — {{ message }}
-    <AppLink name="register">Create an account</AppLink>
+    <AppLink v-if="!isAuthorized" name="register">Create an account</AppLink>
   </aside>
 </template>
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { storeToRefs } from 'pinia'
 import { CONFIG } from 'src/config'
+import { useUserStore } from 'src/store/user'
+
+const { isAuthorized } = storeToRefs(useUserStore())
 const message = ref('')
 onMounted(async () => {
   try {

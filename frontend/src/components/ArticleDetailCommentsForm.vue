@@ -23,11 +23,11 @@
       />
     </div>
     <div class="card-footer">
-      <img
+      <UserAvatar
         class="comment-author-img"
-        :alt="profile.username"
-        :src="profile.image"
-      >
+        :username="profile.username"
+        :image="profile.image"
+      />
       <button
         type="submit"
         class="btn btn-sm btn-primary"
@@ -48,6 +48,7 @@ import { api } from 'src/services'
 import type { Comment } from 'src/services/api'
 import { useUserStore } from 'src/store/user'
 import RequestError from './RequestError.vue'
+import UserAvatar from './UserAvatar.vue'
 import useAsync from 'src/utils/use-async'
 import { readDraft, saveDraft, removeDraft } from 'src/utils/drafts'
 

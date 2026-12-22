@@ -15,6 +15,7 @@
               use-global-feed
               use-my-feed
               use-tag-feed
+              use-search-feed
             />
             <template #fallback>
               Articles are downloading...

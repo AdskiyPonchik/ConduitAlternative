@@ -5,6 +5,7 @@ import de.conduit.articles.dto.CreateArticleCommand;
 import de.conduit.articles.dto.UpdateArticleCommand;
 import de.conduit.articles.dto.ArticleListView;
 import de.conduit.articles.dto.ListArticlesQuery;
+import de.conduit.articles.dto.SearchArticlesQuery;
 
 import java.util.List;
 import java.util.UUID;
@@ -19,6 +20,8 @@ public interface ArticleService {
     ArticleView update(UUID actorID, String slug, UpdateArticleCommand command);
 
     ArticleListView list(ListArticlesQuery query, UUID viewerID);
+
+    ArticleListView search(SearchArticlesQuery query, UUID viewerID);
 
     ArticleListView feed(UUID viewerID, int limit, int offset);
 

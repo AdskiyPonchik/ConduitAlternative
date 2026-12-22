@@ -421,6 +421,26 @@ paths:
           $ref: '#/components/responses/TagsResponse'
         '422':
           $ref: '#/components/responses/GenericError'
+  /search:
+    get:
+      tags:
+        - Search
+      description: Search articles by keywords in title, description, body and tags. Auth is optional
+      operationId: SearchArticles
+      parameters:
+        - name: query
+          in: query
+          required: true
+          description: Keywords separated by spaces; every keyword must match
+          schema:
+            type: string
+        - $ref: '#/components/parameters/offsetParam'
+        - $ref: '#/components/parameters/limitParam'
+      responses:
+        '200':
+          $ref: '#/components/responses/MultipleArticlesResponse'
+        '422':
+          $ref: '#/components/responses/GenericError'
 components:
   schemas:
     LoginUser:

@@ -11,11 +11,11 @@
         name="profile"
         :params="{ username: comment.author.username }"
       >
-        <img
+        <UserAvatar
           class="comment-author-img"
-          :alt="comment.author.username"
-          :src="comment.author.image"
-        >
+          :username="comment.author.username"
+          :image="comment.author.image"
+        />
       </AppLink>
       &nbsp;
       <AppLink
@@ -44,6 +44,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Comment } from 'src/services/api'
+import UserAvatar from './UserAvatar.vue'
 
 interface Props {
   comment: Comment

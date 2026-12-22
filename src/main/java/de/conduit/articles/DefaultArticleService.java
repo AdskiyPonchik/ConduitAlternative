@@ -5,6 +5,7 @@ import de.conduit.articles.dto.ArticleListView;
 import de.conduit.articles.dto.ArticleView;
 import de.conduit.articles.dto.CreateArticleCommand;
 import de.conduit.articles.dto.ListArticlesQuery;
+import de.conduit.articles.dto.SearchArticlesQuery;
 import de.conduit.articles.dto.UpdateArticleCommand;
 import de.conduit.articles.exception.ArticleAccessDeniedException;
 import de.conduit.articles.exception.ArticleNotFoundException;
@@ -120,7 +121,16 @@ public class DefaultArticleService implements ArticleService {
             favoritedByID = favoritingUser.id();
         }
 
-        return loadPage(query, authorID, favoritedByID, null, viewerID);
+        return loadPage(new ArticleFilter(query.tag(), List.of(), authorID, favoritedByID, null),
+                query.limit(), query.offset(), viewerID);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ArticleListView search(SearchArticlesQuery query, UUID viewerID) {
+        Objects.requireNonNull(query, "query is required");
+        return loadPage(new ArticleFilter(null, query.keywords(), null, null, null),
+                query.limit(), query.offset(), viewerID);
     }
 
     @Override
@@ -131,7 +141,8 @@ public class DefaultArticleService implements ArticleService {
             throw new AuthorAccountMissingException();
         }
         ListArticlesQuery query = new ListArticlesQuery(null, null, null, limit, offset);
-        return loadPage(query, null, null, viewerId, viewerId);
+        return loadPage(new ArticleFilter(null, List.of(), null, null, viewerId),
+                query.limit(), query.offset(), viewerId);
     }
 
     @Override
@@ -180,15 +191,12 @@ public class DefaultArticleService implements ArticleService {
         return authors.findById(article.getAuthorId()).orElseThrow(AuthorAccountMissingException::new);
     }
 
-    private ArticleListView loadPage(ListArticlesQuery query, UUID authorID,
-                                     UUID favoritedByID, UUID followedByID, UUID viewerID) {
-        long total = articleQueries.count(query.tag(), authorID, favoritedByID, followedByID);
-        if (query.offset() >= total) {
+    private ArticleListView loadPage(ArticleFilter filter, int limit, int offset, UUID viewerID) {
+        long total = articleQueries.count(filter);
+        if (offset >= total) {
             return new ArticleListView(List.of(), total);
         }
-        List<Article> page = articleQueries.findPage(
-                query.tag(), authorID, favoritedByID, followedByID, query.limit(), query.offset()
-        );
+        List<Article> page = articleQueries.findPage(filter, limit, offset);
 
         Set<UUID> authorIDs = page.stream()
                 .map(Article::getAuthorId)

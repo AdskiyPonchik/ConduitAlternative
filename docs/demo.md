@@ -9,7 +9,7 @@ The `demo` Spring profile adds sample content and request limits. It is disabled
 3. Set these properties in `.env`:
 
 ```properties
-spring.datasource.url=jdbc:postgresql://localhost:5432/conduit_demo
+spring.datasource.url=jdbc:postgresql://localhost:5434/conduit_demo
 spring.datasource.username=conduit
 spring.datasource.password=your-database-password
 CONDUIT_JWT_SECRET=your-base64-signing-key

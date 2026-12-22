@@ -4,7 +4,7 @@
       name="profile"
       :params="{ username: article.author.username }"
     >
-      <img :alt="article.author.username" :src="article.author.image">
+      <UserAvatar :username="article.author.username" :image="article.author.image" />
     </AppLink>
     <div class="info">
       <AppLink
@@ -69,6 +69,7 @@ import { api } from 'src/services'
 import type { Article, Profile } from 'src/services/api'
 import { useUserStore } from 'src/store/user'
 import RequestError from './RequestError.vue'
+import UserAvatar from './UserAvatar.vue'
 import useAsync from 'src/utils/use-async'
 
 interface Props {

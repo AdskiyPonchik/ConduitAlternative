@@ -5,7 +5,7 @@
         name="profile"
         :params="{ username: props.article.author.username }"
       >
-        <img :alt="props.article.author.username" :src="article.author.image">
+        <UserAvatar :username="article.author.username" :image="article.author.image" />
       </AppLink>
       <div class="info">
         <AppLink
@@ -63,6 +63,7 @@ import { computed } from 'vue'
 import { useFavoriteArticle } from 'src/composable/use-favorite-article'
 import type { Article } from 'src/services/api'
 import RequestError from './RequestError.vue'
+import UserAvatar from './UserAvatar.vue'
 
 interface Props {
   article: Article
